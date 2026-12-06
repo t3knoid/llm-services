@@ -53,7 +53,7 @@ def test_planned_commands_are_listed_and_exit_2(capsys):
     help_text = capsys.readouterr().out
     for command in ("list", "detect", "validate", "use", "download", "show"):
         assert command in help_text
-    assert main(["use", "anything"]) == 2
+    assert main(["download", "anything"]) == 2
 
 
 def test_schema_prints_json(capsys):

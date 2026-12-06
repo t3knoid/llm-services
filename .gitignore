@@ -224,3 +224,6 @@ __marimo__/
 
 # llm-services
 models/
+
+.env.local
+.llm-profile
