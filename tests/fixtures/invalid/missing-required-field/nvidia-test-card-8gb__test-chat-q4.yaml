@@ -1,0 +1,39 @@
+# embedding.dimensions is required.
+schema_version: 1
+card:
+  vendor: nvidia
+  model: Test Card
+  vram_gb: 8
+  arch: pascal
+  match:
+  - Test Card
+backend: cuda12
+image: ghcr.io/ggml-org/llama.cpp:server-cuda-b1000
+chat:
+  alias: local-chat
+  file: test-chat.gguf
+  url: https://example.com/models/test-chat.gguf
+  sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  n_gpu_layers: 99
+  ctx_size: 4096
+  parallel: 1
+  extra_args:
+  - --flash-attn
+  - 'off'
+embedding:
+  alias: local-embedding
+  file: test-embed.gguf
+  url: https://example.com/models/test-embed.gguf
+  sha256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  n_gpu_layers: all
+  ctx_size: 2048
+  pooling: mean
+  ubatch_size: 1024
+  parallel: 1
+tested:
+  by: fixture
+  date: '2026-11-27'
+  llama_cpp: b1000
+  vram_used_gb: 6.5
+  tokens_per_sec: 20
+notes: Test fixture; models and checksums are fake.

@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/t3knoid/llm-services/schema/profile.schema.json",
+  "$defs": {
+    "Card": {
+      "additionalProperties": false,
+      "properties": {
+        "vendor": {
+          "description": "Must match the <vendor> part of the file name.",
+          "enum": [
+            "nvidia",
+            "amd",
+            "intel",
+            "apple",
+            "cpu"
+          ],
+          "title": "Vendor",
+          "type": "string"
+        },
+        "model": {
+          "description": "Marketing name, e.g. `Tesla P4`; slugged, it must match the <card> part of the file name.",
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        },
+        "vram_gb": {
+          "description": "Whole GB of VRAM; must match the <vram> part of the file name. 0 for CPU-only.",
+          "minimum": 0,
+          "title": "Vram Gb",
+          "type": "integer"
+        },
+        "arch": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "GPU architecture, e.g. `pascal`, `ampere`, `rdna2`.",
+          "title": "Arch"
+        },
+        "match": {
+          "description": "Substrings matched against nvidia-smi / rocm-smi card names by `llmctl detect`.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Match",
+          "type": "array"
+        }
+      },
+      "required": [
+        "vendor",
+        "model",
+        "vram_gb"
+      ],
+      "title": "Card",
+      "type": "object"
+    },
+    "ChatModel": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "GGUF file name inside LLAMA_MODELS_PATH (no directories). Rendered to --model.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.gguf$",
+          "title": "File",
+          "type": "string"
+        },
+        "url": {
+          "description": "HTTPS download URL for `file`.",
+          "pattern": "^https://[^\\s/]+/\\S+$",
+          "title": "Url",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^<[^<>]+>$",
+              "type": "string"
+            }
+          ],
+          "description": "SHA-256 of `file` (64 hex characters), or a `<fill in>` placeholder until known.",
+          "title": "Sha256"
+        },
+        "n_gpu_layers": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "auto",
+                "all"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "Layers kept in VRAM: a number, `auto` or `all`. Rendered to --n-gpu-layers.",
+          "title": "N Gpu Layers"
+        },
+        "ctx_size": {
+          "description": "Context size in tokens, shared by all slots. Rendered to --ctx-size.",
+          "exclusiveMinimum": 0,
+          "title": "Ctx Size",
+          "type": "integer"
+        },
+        "parallel": {
+          "description": "Server slots (concurrent requests). Rendered to --parallel.",
+          "minimum": 1,
+          "title": "Parallel",
+          "type": "integer"
+        },
+        "extra_args": {
+          "description": "Extra llama.cpp arguments, passed as an argument list (never through a shell).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Extra Args",
+          "type": "array"
+        },
+        "alias": {
+          "default": "local-chat",
+          "description": "Model name apps send; rendered to --alias.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "title": "Alias",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "url",
+        "sha256",
+        "n_gpu_layers",
+        "ctx_size",
+        "parallel"
+      ],
+      "title": "ChatModel",
+      "type": "object"
+    },
+    "EmbeddingModel": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "GGUF file name inside LLAMA_MODELS_PATH (no directories). Rendered to --model.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.gguf$",
+          "title": "File",
+          "type": "string"
+        },
+        "url": {
+          "description": "HTTPS download URL for `file`.",
+          "pattern": "^https://[^\\s/]+/\\S+$",
+          "title": "Url",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "type": "string"
+            },
+            {
+              "pattern": "^<[^<>]+>$",
+              "type": "string"
+            }
+          ],
+          "description": "SHA-256 of `file` (64 hex characters), or a `<fill in>` placeholder until known.",
+          "title": "Sha256"
+        },
+        "n_gpu_layers": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "enum": [
+                "auto",
+                "all"
+              ],
+              "type": "string"
+            }
+          ],
+          "description": "Layers kept in VRAM: a number, `auto` or `all`. Rendered to --n-gpu-layers.",
+          "title": "N Gpu Layers"
+        },
+        "ctx_size": {
+          "description": "Context size in tokens, shared by all slots. Rendered to --ctx-size.",
+          "exclusiveMinimum": 0,
+          "title": "Ctx Size",
+          "type": "integer"
+        },
+        "parallel": {
+          "description": "Server slots (concurrent requests). Rendered to --parallel.",
+          "minimum": 1,
+          "title": "Parallel",
+          "type": "integer"
+        },
+        "extra_args": {
+          "description": "Extra llama.cpp arguments, passed as an argument list (never through a shell).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Extra Args",
+          "type": "array"
+        },
+        "alias": {
+          "default": "local-embedding",
+          "description": "Model name apps send; rendered to --alias.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "title": "Alias",
+          "type": "string"
+        },
+        "dimensions": {
+          "description": "Vector size; Qdrant collections must match it.",
+          "minimum": 1,
+          "title": "Dimensions",
+          "type": "integer"
+        },
+        "pooling": {
+          "description": "Rendered to --pooling.",
+          "enum": [
+            "none",
+            "mean",
+            "cls",
+            "last",
+            "rank"
+          ],
+          "title": "Pooling",
+          "type": "string"
+        },
+        "ubatch_size": {
+          "description": "Physical batch size; one input must fit in it. Rendered to --ubatch-size.",
+          "minimum": 1,
+          "title": "Ubatch Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "url",
+        "sha256",
+        "n_gpu_layers",
+        "ctx_size",
+        "parallel",
+        "dimensions",
+        "pooling",
+        "ubatch_size"
+      ],
+      "title": "EmbeddingModel",
+      "type": "object"
+    },
+    "Tested": {
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "description": "Who tested the profile.",
+          "minLength": 1,
+          "title": "By",
+          "type": "string"
+        },
+        "date": {
+          "description": "When it was tested (YYYY-MM-DD).",
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "llama_cpp": {
+          "description": "llama.cpp build it was tested on, e.g. `b4500`.",
+          "minLength": 1,
+          "title": "Llama Cpp",
+          "type": "string"
+        },
+        "vram_used_gb": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vram Used Gb"
+        },
+        "tokens_per_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Per Sec"
+        }
+      },
+      "required": [
+        "by",
+        "date",
+        "llama_cpp"
+      ],
+      "title": "Tested",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One tested combination of card, backend and models.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "card": {
+      "$ref": "#/$defs/Card"
+    },
+    "backend": {
+      "description": "Selects compose.<family>.yml.",
+      "enum": [
+        "cuda12",
+        "cuda13",
+        "rocm",
+        "vulkan",
+        "cpu"
+      ],
+      "title": "Backend",
+      "type": "string"
+    },
+    "image": {
+      "description": "llama.cpp server image; a pinned build tag is preferred.",
+      "pattern": "^\\S+$",
+      "title": "Image",
+      "type": "string"
+    },
+    "chat": {
+      "$ref": "#/$defs/ChatModel"
+    },
+    "embedding": {
+      "$ref": "#/$defs/EmbeddingModel"
+    },
+    "tested": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Tested"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Required for shared profiles."
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "schema_version",
+    "card",
+    "backend",
+    "image",
+    "chat",
+    "embedding"
+  ],
+  "title": "llm-services GPU profile (schema v1)",
+  "type": "object"
+}
